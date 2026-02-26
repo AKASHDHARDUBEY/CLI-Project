@@ -1,13 +1,15 @@
-import { Command as CommanderCommand } from "commander";
+import { Command as Cmd } from "commander";
 
+// base class that every command will extend
 export abstract class Command {
-    public readonly name: string;
-    public readonly description: string;
+    name: string;
+    desc: string;
 
-    constructor(name: string, description: string) {
+    constructor(name: string, desc: string) {
         this.name = name;
-        this.description = description;
+        this.desc = desc;
     }
 
-    abstract register(program: CommanderCommand): void;
+    // each command has to implement this to hook into commander
+    abstract register(program: Cmd): void;
 }

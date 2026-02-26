@@ -1,4 +1,4 @@
-import { Command as CommanderCommand } from "commander";
+import { Command as Cmd } from "commander";
 import { Command } from "../core/Command";
 import { Formatter } from "../core/Formatter";
 import { Validator } from "../core/Validator";
@@ -6,40 +6,40 @@ import chalk from "chalk";
 
 export class CountdownCommand extends Command {
     constructor() {
-        super("countdown", "Start an animated countdown timer");
+        super("countdown", "Run an animated countdown timer");
     }
 
-    private sleep(ms: number): Promise<void> {
-        return new Promise((resolve) => setTimeout(resolve, ms));
+    private wait(ms: number) {
+        return new Promise(r => setTimeout(r, ms));
     }
 
-    register(program: CommanderCommand): void {
+    register(program: Cmd) {
         program
             .command("countdown <seconds>")
-            .description(this.description)
-            .option("-m, --message <msg>", "Message to display when done", "⏰ Time's up!")
-            .action(async (seconds: string, options: { message: string }) => {
+            .description(this.desc)
+            .option("-m, --message <msg>", "message to show when done", "⏰ Time's up!")
+            .action(async (seconds: string, opts: any) => {
                 try {
-                    const secs = Validator.isPositiveNumber(seconds, "Seconds");
-                    const total = Math.floor(secs);
+                    let total = Math.floor(Validator.positiveNum(seconds, "Seconds"));
 
                     console.log(Formatter.header("⏱️  COUNTDOWN"));
                     console.log();
 
                     for (let i = total; i > 0; i--) {
-                        const bar = "█".repeat(i) + "░".repeat(total - i);
-                        const pct = (((total - i) / total) * 100).toFixed(0);
+                        let bar = "█".repeat(i) + "░".repeat(total - i);
+                        let pct = (((total - i) / total) * 100).toFixed(0);
                         process.stdout.write(
-                            `\r  ${chalk.bold.cyan(String(i).padStart(3))}s remaining  ${chalk.yellow(bar)}  ${chalk.gray(pct + "%")}`
+                            `\r  ${chalk.bold.cyan(String(i).padStart(3))}s left  ${chalk.yellow(bar)}  ${chalk.gray(pct + "%")}`
                         );
-                        await this.sleep(1000);
+                        await this.wait(1000);
                     }
 
+                    // clear the line and show done message
                     process.stdout.write("\r" + " ".repeat(80) + "\r");
-                    console.log(Formatter.success(options.message));
-                    console.log(Formatter.divider());
-                } catch (err: any) {
-                    console.log(Formatter.error(err.message));
+                    console.log(Formatter.ok(opts.message));
+                    console.log(Formatter.line());
+                } catch (e: any) {
+                    console.log(Formatter.err(e.message));
                 }
             });
     }

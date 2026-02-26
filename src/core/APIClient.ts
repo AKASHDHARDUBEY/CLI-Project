@@ -1,49 +1,25 @@
-import axios, { AxiosInstance, AxiosResponse } from "axios";
+import axios from "axios";
 
+// simple wrapper around axios so we don't repeat error handling everywhere
 export class APIClient {
-    private client: AxiosInstance;
+    private baseURL: string;
 
-    constructor(baseURL: string = "", timeout: number = 10000) {
-        this.client = axios.create({
-            baseURL,
-            timeout,
-            headers: {
-                "User-Agent": "devtool-cli/1.0.0",
-                Accept: "application/json",
-            },
-        });
+    constructor(baseURL: string = "") {
+        this.baseURL = baseURL;
     }
 
-    async get<T = any>(url: string): Promise<T> {
+    async get<T = any>(path: string): Promise<T> {
         try {
-            const response: AxiosResponse<T> = await this.client.get(url);
-            return response.data;
-        } catch (error: any) {
-            if (error.response) {
-                throw new Error(
-                    `API Error ${error.response.status}: ${error.response.statusText}`
-                );
-            } else if (error.request) {
-                throw new Error("No response from server. Check your internet connection.");
-            } else {
-                throw new Error(`Request failed: ${error.message}`);
-            }
-        }
-    }
-
-    async getText(url: string): Promise<string> {
-        try {
-            const response = await this.client.get(url, {
-                headers: { Accept: "text/plain" },
+            let res = await axios.get(this.baseURL + path, {
+                timeout: 10000,
+                headers: { "User-Agent": "devtool-cli/1.0.0" },
             });
-            return response.data;
-        } catch (error: any) {
-            if (error.response) {
-                throw new Error(
-                    `API Error ${error.response.status}: ${error.response.statusText}`
-                );
+            return res.data;
+        } catch (err: any) {
+            if (err.response) {
+                throw new Error(`API error: ${err.response.status} ${err.response.statusText}`);
             }
-            throw new Error(`Request failed: ${error.message}`);
+            throw new Error("Network error — check your internet connection");
         }
     }
 }

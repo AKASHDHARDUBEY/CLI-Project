@@ -1,35 +1,27 @@
-import { Command as CommanderCommand } from "commander";
+import { Command as Cmd } from "commander";
 import { Command } from "../core/Command";
 import { Formatter } from "../core/Formatter";
 import { Validator } from "../core/Validator";
 
+// wrote my own math parser here instead of using eval (eval is unsafe)
 export class CalcCommand extends Command {
     constructor() {
-        super("calc", "Evaluate a mathematical expression safely");
+        super("calc", "Evaluate a math expression");
     }
 
-    private evaluate(expression: string): number {
-        const tokens = this.tokenize(expression);
-        const result = this.parseExpression(tokens, { pos: 0 });
-        return result;
-    }
-
+    // break the expression string into tokens (numbers and operators)
     private tokenize(expr: string): string[] {
-        const tokens: string[] = [];
+        let tokens: string[] = [];
         let i = 0;
         while (i < expr.length) {
-            if (expr[i] === " ") {
-                i++;
-                continue;
-            }
+            if (expr[i] === " ") { i++; continue; }
             if ("+-*/()%^".includes(expr[i])) {
                 tokens.push(expr[i]);
                 i++;
             } else if (/\d/.test(expr[i]) || expr[i] === ".") {
                 let num = "";
                 while (i < expr.length && (/\d/.test(expr[i]) || expr[i] === ".")) {
-                    num += expr[i];
-                    i++;
+                    num += expr[i]; i++;
                 }
                 tokens.push(num);
             } else {
@@ -39,84 +31,80 @@ export class CalcCommand extends Command {
         return tokens;
     }
 
-    private parseExpression(
-        tokens: string[],
-        ctx: { pos: number }
-    ): number {
-        let result = this.parseTerm(tokens, ctx);
-        while (ctx.pos < tokens.length) {
-            const op = tokens[ctx.pos];
-            if (op !== "+" && op !== "-") break;
-            ctx.pos++;
-            const right = this.parseTerm(tokens, ctx);
+    // handles + and -
+    private parseExpr(tokens: string[], pos: { i: number }): number {
+        let result = this.parseTerm(tokens, pos);
+        while (pos.i < tokens.length && (tokens[pos.i] === "+" || tokens[pos.i] === "-")) {
+            let op = tokens[pos.i++];
+            let right = this.parseTerm(tokens, pos);
             result = op === "+" ? result + right : result - right;
         }
         return result;
     }
 
-    private parseTerm(tokens: string[], ctx: { pos: number }): number {
-        let result = this.parsePower(tokens, ctx);
-        while (ctx.pos < tokens.length) {
-            const op = tokens[ctx.pos];
-            if (op !== "*" && op !== "/" && op !== "%") break;
-            ctx.pos++;
-            const right = this.parsePower(tokens, ctx);
+    // handles * / %
+    private parseTerm(tokens: string[], pos: { i: number }): number {
+        let result = this.parsePow(tokens, pos);
+        while (pos.i < tokens.length && "*/% ".includes(tokens[pos.i])) {
+            let op = tokens[pos.i++];
+            let right = this.parsePow(tokens, pos);
             if (op === "*") result *= right;
             else if (op === "/") {
-                if (right === 0) throw new Error("Division by zero");
+                if (right === 0) throw new Error("Can't divide by zero!");
                 result /= right;
-            } else result %= right;
+            }
+            else result %= right;
         }
         return result;
     }
 
-    private parsePower(tokens: string[], ctx: { pos: number }): number {
-        let base = this.parseFactor(tokens, ctx);
-        while (ctx.pos < tokens.length && tokens[ctx.pos] === "^") {
-            ctx.pos++;
-            const exp = this.parseFactor(tokens, ctx);
-            base = Math.pow(base, exp);
+    // handles ^
+    private parsePow(tokens: string[], pos: { i: number }): number {
+        let base = this.parseFactor(tokens, pos);
+        while (pos.i < tokens.length && tokens[pos.i] === "^") {
+            pos.i++;
+            base = Math.pow(base, this.parseFactor(tokens, pos));
         }
         return base;
     }
 
-    private parseFactor(tokens: string[], ctx: { pos: number }): number {
-        if (tokens[ctx.pos] === "(") {
-            ctx.pos++;
-            const result = this.parseExpression(tokens, ctx);
-            if (tokens[ctx.pos] !== ")") throw new Error("Missing closing parenthesis");
-            ctx.pos++;
+    // handles numbers and parentheses
+    private parseFactor(tokens: string[], pos: { i: number }): number {
+        if (tokens[pos.i] === "(") {
+            pos.i++;
+            let result = this.parseExpr(tokens, pos);
+            if (tokens[pos.i] !== ")") throw new Error("Missing closing )");
+            pos.i++;
             return result;
         }
-        if (tokens[ctx.pos] === "-") {
-            ctx.pos++;
-            return -this.parseFactor(tokens, ctx);
+        if (tokens[pos.i] === "-") {
+            pos.i++;
+            return -this.parseFactor(tokens, pos);
         }
-        const num = parseFloat(tokens[ctx.pos]);
-        if (isNaN(num)) throw new Error(`Invalid number: ${tokens[ctx.pos]}`);
-        ctx.pos++;
+        let num = parseFloat(tokens[pos.i]);
+        if (isNaN(num)) throw new Error(`Not a number: ${tokens[pos.i]}`);
+        pos.i++;
         return num;
     }
 
-    register(program: CommanderCommand): void {
+    register(program: Cmd) {
         program
             .command("calc <expression>")
-            .description(this.description)
+            .description(this.desc)
             .action((expression: string) => {
                 try {
-                    const validExpr = Validator.isSafeMathExpression(expression);
-                    const result = this.evaluate(validExpr);
+                    let expr = Validator.mathExpr(expression);
+                    let tokens = this.tokenize(expr);
+                    let result = this.parseExpr(tokens, { i: 0 });
 
                     console.log(Formatter.header("🔢 CALCULATOR"));
-                    console.log(
-                        Formatter.list([
-                            { key: "Expression", value: validExpr },
-                            { key: "Result", value: String(result) },
-                        ])
-                    );
-                    console.log(Formatter.divider());
-                } catch (err: any) {
-                    console.log(Formatter.error(err.message));
+                    console.log(Formatter.keyVal([
+                        { k: "Expression", v: expr },
+                        { k: "Result", v: String(result) },
+                    ]));
+                    console.log(Formatter.line());
+                } catch (e: any) {
+                    console.log(Formatter.err(e.message));
                 }
             });
     }

@@ -1,4 +1,4 @@
-import { Command as CommanderCommand } from "commander";
+import { Command as Cmd } from "commander";
 import * as crypto from "crypto";
 import { Command } from "../core/Command";
 import { Formatter } from "../core/Formatter";
@@ -6,73 +6,54 @@ import chalk from "chalk";
 
 export class PasswordCommand extends Command {
     constructor() {
-        super("password", "Generate a secure random password");
+        super("password", "Generate a strong random password");
     }
 
-    private generate(length: number, includeSymbols: boolean): string {
-        const lowercase = "abcdefghijklmnopqrstuvwxyz";
-        const uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        const digits = "0123456789";
-        const symbols = "!@#$%^&*()_+-=[]{}|;:,.<>?";
+    private make(len: number, symbols: boolean): string {
+        let chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        if (symbols) chars += "!@#$%^&*()_+-=[]{}|;:,.<>?";
 
-        let charset = lowercase + uppercase + digits;
-        if (includeSymbols) charset += symbols;
-
-        let password = "";
-        const randomBytes = crypto.randomBytes(length);
-        for (let i = 0; i < length; i++) {
-            password += charset[randomBytes[i] % charset.length];
+        let pw = "";
+        let bytes = crypto.randomBytes(len);
+        for (let i = 0; i < len; i++) {
+            pw += chars[bytes[i] % chars.length];
         }
-        return password;
+        return pw;
     }
 
-    private getStrength(
-        length: number,
-        hasSymbols: boolean
-    ): { label: string; color: (s: string) => string } {
-        const score = length + (hasSymbols ? 10 : 0);
-        if (score >= 26)
-            return { label: "🛡️  Very Strong", color: chalk.green.bold };
-        if (score >= 20)
-            return { label: "💪 Strong", color: chalk.green };
-        if (score >= 14)
-            return { label: "👍 Good", color: chalk.yellow };
+    // figure out how strong the password is
+    private strength(len: number, sym: boolean) {
+        let score = len + (sym ? 10 : 0);
+        if (score >= 26) return { label: "🛡️  Very Strong", color: chalk.green.bold };
+        if (score >= 20) return { label: "💪 Strong", color: chalk.green };
+        if (score >= 14) return { label: "👍 Good", color: chalk.yellow };
         return { label: "⚠️  Weak", color: chalk.red };
     }
 
-    register(program: CommanderCommand): void {
+    register(program: Cmd) {
         program
             .command("password")
-            .description(this.description)
-            .option("-l, --length <number>", "Password length", "16")
-            .option("--no-symbols", "Exclude special symbols")
-            .option("-c, --count <number>", "Number of passwords to generate", "1")
-            .action(
-                (options: { length: string; symbols: boolean; count: string }) => {
-                    try {
-                        const length = Math.max(4, Math.min(128, parseInt(options.length) || 16));
-                        const count = Math.max(1, Math.min(10, parseInt(options.count) || 1));
-                        const includeSymbols = options.symbols !== false;
-                        const strength = this.getStrength(length, includeSymbols);
+            .description(this.desc)
+            .option("-l, --length <n>", "password length", "16")
+            .option("--no-symbols", "skip special characters")
+            .option("-c, --count <n>", "how many to generate", "1")
+            .action((opts: any) => {
+                let len = Math.max(4, Math.min(128, parseInt(opts.length) || 16));
+                let count = Math.max(1, Math.min(10, parseInt(opts.count) || 1));
+                let sym = opts.symbols !== false;
+                let str = this.strength(len, sym);
 
-                        console.log(Formatter.header("🔐 PASSWORD GENERATOR"));
-                        for (let i = 0; i < count; i++) {
-                            const pw = this.generate(length, includeSymbols);
-                            console.log(`  ${chalk.gray(`${i + 1}.`)} ${chalk.bold.white(pw)}`);
-                        }
-                        console.log();
-                        console.log(
-                            Formatter.list([
-                                { key: "Length", value: String(length) },
-                                { key: "Symbols", value: includeSymbols ? "Yes" : "No" },
-                                { key: "Strength", value: strength.color(strength.label) },
-                            ])
-                        );
-                        console.log(Formatter.divider());
-                    } catch (err: any) {
-                        console.log(Formatter.error(err.message));
-                    }
+                console.log(Formatter.header("🔐 PASSWORD GENERATOR"));
+                for (let i = 0; i < count; i++) {
+                    console.log(`  ${chalk.gray(i + 1 + ".")} ${chalk.bold.white(this.make(len, sym))}`);
                 }
-            );
+                console.log();
+                console.log(Formatter.keyVal([
+                    { k: "Length", v: String(len) },
+                    { k: "Symbols", v: sym ? "Yes" : "No" },
+                    { k: "Strength", v: str.color(str.label) },
+                ]));
+                console.log(Formatter.line());
+            });
     }
 }

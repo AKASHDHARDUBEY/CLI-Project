@@ -1,204 +1,170 @@
 # ⚡ DevTool CLI
 
-A feature-rich developer CLI tool built with **Node.js + TypeScript** using **Object-Oriented Programming** principles. Includes **12 commands**, **4 API integrations**, colored output, spinners, input validation, and more.
-
-![Node.js](https://img.shields.io/badge/Node.js-18+-green?style=flat-square&logo=node.js)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue?style=flat-square&logo=typescript)
-![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)
+A developer CLI tool built with **Node.js + TypeScript**. Uses OOP (classes, inheritance, encapsulation), integrates with 4 free APIs, and has 12 commands.
 
 ---
 
-## 🏗️ Architecture
-
-The project follows **OOP principles** with a clean class hierarchy:
+## Project Structure
 
 ```
 src/
 ├── core/
-│   ├── Command.ts        # Abstract base class for all commands
-│   ├── CLIApp.ts          # App orchestrator — registers & runs commands
-│   ├── APIClient.ts       # Axios wrapper with centralized error handling
-│   ├── Validator.ts       # Input validation utility class
-│   └── Formatter.ts       # Chalk-based colored output formatting
+│   ├── Command.ts       ← abstract base class (all commands extend this)
+│   ├── CLIApp.ts        ← sets up and runs the CLI
+│   ├── APIClient.ts     ← axios wrapper for API calls
+│   ├── Validator.ts     ← input checking helpers
+│   └── Formatter.ts     ← chalk-based colored output
 ├── commands/
-│   ├── GreetCommand.ts    # Personalized greeting
-│   ├── FileInfoCommand.ts # File metadata viewer
-│   ├── WeatherCommand.ts  # 🌐 Weather API (wttr.in)
-│   ├── GithubCommand.ts   # 🌐 GitHub API (api.github.com)
-│   ├── QuoteCommand.ts    # 🌐 Quote API (zenquotes.io)
-│   ├── JokeCommand.ts     # 🌐 Joke API (v2.jokeapi.dev)
-│   ├── TodoCommand.ts     # Persistent todo manager
-│   ├── CalcCommand.ts     # Math expression evaluator
-│   ├── PasswordCommand.ts # Secure password generator
-│   ├── CountdownCommand.ts# Animated countdown timer
-│   ├── SysInfoCommand.ts  # System information display
-│   └── Base64Command.ts   # Base64 encode/decode
-└── index.ts               # Entry point
+│   ├── GreetCommand.ts
+│   ├── FileInfoCommand.ts
+│   ├── WeatherCommand.ts     ← uses wttr.in API
+│   ├── GithubCommand.ts      ← uses GitHub API
+│   ├── QuoteCommand.ts       ← uses ZenQuotes API
+│   ├── JokeCommand.ts        ← uses JokeAPI
+│   ├── TodoCommand.ts
+│   ├── CalcCommand.ts
+│   ├── PasswordCommand.ts
+│   ├── CountdownCommand.ts
+│   ├── SysInfoCommand.ts
+│   └── Base64Command.ts
+└── index.ts             ← entry point
 ```
-
-Every command extends the abstract `Command` class and implements the `register()` method.  
-The `CLIApp` class acts as the orchestrator, registering all commands via `registerAll()`.
 
 ---
 
-## 🚀 Setup Instructions
-
-### Prerequisites
-- **Node.js** v18 or higher
-- **npm** v8 or higher
-
-### Installation
+## Setup
 
 ```bash
-# Clone the repository
+# 1. clone the repo
 git clone https://github.com/AKASHDHARDUBEY/devtool-cli.git
 cd devtool-cli
 
-# Install dependencies
+# 2. install stuff
 npm install
 
-# Build the project
+# 3. build it
 npm run build
 
-# (Optional) Link globally to use 'devtool' anywhere
+# 4. run any command
+node dist/index.js <command>
+
+# (optional) link it globally so you can just type "devtool"
 npm link
 ```
 
-### Running Commands
-
-```bash
-# After build, run directly:
-node dist/index.js <command> [options]
-
-# Or if globally linked:
-devtool <command> [options]
-```
+**Requirements:** Node.js 18+, npm 8+
 
 ---
 
-## 📖 Available Commands
+## Commands
 
-### 1. `greet <name>` — Personalized Greeting
+### 1. greet — say hello
 ```bash
 devtool greet Akash
-devtool greet Akash --shout    # Uppercase greeting
+devtool greet Akash --shout
 ```
 
-### 2. `fileinfo <path>` — File Information
+### 2. fileinfo — check file details
 ```bash
 devtool fileinfo package.json
-devtool fileinfo ./src/index.ts
 ```
 
-### 3. `weather <city>` — Current Weather *(API: wttr.in)*
+### 3. weather — get current weather (API: wttr.in)
 ```bash
-devtool weather London
-devtool weather "New York" --fahrenheit
+devtool weather Mumbai
+devtool weather London --fahrenheit
 ```
 
-### 4. `github <username>` — GitHub Profile *(API: api.github.com)*
+### 4. github — look up a GitHub profile (API: github.com)
 ```bash
 devtool github AKASHDHARDUBEY
 devtool github torvalds
 ```
 
-### 5. `quote` — Random Inspirational Quote *(API: zenquotes.io)*
+### 5. quote — random inspirational quote (API: zenquotes.io)
 ```bash
 devtool quote
 ```
 
-### 6. `joke` — Random Joke *(API: v2.jokeapi.dev)*
+### 6. joke — random joke (API: jokeapi.dev)
 ```bash
 devtool joke
 devtool joke --category Pun
-devtool joke -c Misc
 ```
 
-### 7. `todo` — Todo Manager (add / list / done / remove)
+### 7. todo — manage todos
 ```bash
 devtool todo add "Buy groceries"
-devtool todo add "Finish project"
 devtool todo list
-devtool todo list --all          # Include completed items
-devtool todo done 1              # Mark #1 as completed
-devtool todo remove 2            # Delete #2
+devtool todo list --all
+devtool todo done 1
+devtool todo remove 1
 ```
 
-### 8. `calc <expression>` — Calculator
+### 8. calc — do math
 ```bash
 devtool calc "2 + 3 * 4"
 devtool calc "(10 + 5) / 3"
 devtool calc "2 ^ 10"
 ```
 
-### 9. `password` — Password Generator
+### 9. password — generate passwords
 ```bash
 devtool password
 devtool password --length 24
-devtool password --length 32 --no-symbols
-devtool password --count 5       # Generate 5 passwords
+devtool password --no-symbols
+devtool password --count 5
 ```
 
-### 10. `countdown <seconds>` — Countdown Timer
+### 10. countdown — countdown timer
 ```bash
 devtool countdown 10
-devtool countdown 5 --message "Break is over!"
+devtool countdown 5 --message "Break over!"
 ```
 
-### 11. `sysinfo` — System Information
+### 11. sysinfo — system info
 ```bash
 devtool sysinfo
 ```
 
-### 12. `base64` — Base64 Encode / Decode
+### 12. base64 — encode/decode
 ```bash
 devtool base64 encode "Hello World"
 devtool base64 decode "SGVsbG8gV29ybGQ="
 ```
 
-### General
+### Other
 ```bash
-devtool --version     # Show version
-devtool --help        # Show all commands
-devtool <cmd> --help  # Show help for a specific command
+devtool --version
+devtool --help
+devtool <command> --help
 ```
 
 ---
 
-## 🌐 API Integrations
+## APIs Used
 
-| API | Endpoint | Used In | Auth |
-|-----|----------|---------|------|
-| **wttr.in** | `https://wttr.in/<city>?format=j1` | `weather` | None |
-| **GitHub** | `https://api.github.com/users/<user>` | `github` | None |
-| **ZenQuotes** | `https://zenquotes.io/api/random` | `quote` | None |
-| **JokeAPI** | `https://v2.jokeapi.dev/joke/<category>` | `joke` | None |
+| API | URL | Command |
+|-----|-----|---------|
+| wttr.in | https://wttr.in | `weather` |
+| GitHub | https://api.github.com | `github` |
+| ZenQuotes | https://zenquotes.io | `quote` |
+| JokeAPI | https://v2.jokeapi.dev | `joke` |
 
----
-
-## ✨ Bonus Features
-
-- ✅ **Colored CLI output** — powered by Chalk
-- ✅ **Loading spinners** — powered by Ora (on all API calls)
-- ✅ **Help descriptions** — `--help` on every command
-- ✅ **Version command** — `devtool --version`
-- ✅ **Input validation** — `Validator` class with type-safe checks
-- ✅ **Flags & options** — `--shout`, `--fahrenheit`, `--length`, `--no-symbols`, `--count`, `--category`, `--message`, `--all`
-- ✅ **OOP architecture** — abstract classes, inheritance, encapsulation
+All free, no API keys needed.
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
-- **Node.js** — Runtime
-- **TypeScript** — Type-safe language
-- **Commander.js** — CLI framework
-- **Axios** — HTTP client
-- **Chalk** — Terminal colors
-- **Ora** — Elegant spinners
+- Node.js + TypeScript
+- Commander.js (CLI framework)
+- Axios (HTTP)
+- Chalk (colors)
+- Ora (loading spinners)
 
 ---
 
-## 📄 License
+## License
 
-MIT © [AKASHDHARDUBEY](https://github.com/AKASHDHARDUBEY)
+MIT

@@ -1,11 +1,12 @@
-import { Command as CommanderCommand } from "commander";
+import { Command as Cmd } from "commander";
 import ora from "ora";
 import { Command } from "../core/Command";
 import { APIClient } from "../core/APIClient";
 import { Formatter } from "../core/Formatter";
 import { Validator } from "../core/Validator";
 
-interface GitHubUser {
+// shape of what github gives us back
+interface GHUser {
     login: string;
     name: string | null;
     bio: string | null;
@@ -17,50 +18,44 @@ interface GitHubUser {
     blog: string | null;
     html_url: string;
     created_at: string;
-    avatar_url: string;
 }
 
 export class GithubCommand extends Command {
     private api: APIClient;
 
     constructor() {
-        super("github", "Fetch GitHub profile details for any user");
+        super("github", "Look up any GitHub user's profile");
         this.api = new APIClient("https://api.github.com");
     }
 
-    register(program: CommanderCommand): void {
+    register(program: Cmd) {
         program
             .command("github <username>")
-            .description(this.description)
+            .description(this.desc)
             .action(async (username: string) => {
                 try {
-                    const validUser = Validator.isNonEmpty(username, "GitHub username");
-                    const spinner = ora(`Fetching GitHub profile for ${validUser}...`).start();
+                    let user = Validator.notEmpty(username, "Username");
+                    let spin = ora(`Looking up ${user} on GitHub...`).start();
 
-                    const user = await this.api.get<GitHubUser>(`/users/${validUser}`);
-                    spinner.stop();
+                    let data = await this.api.get<GHUser>(`/users/${user}`);
+                    spin.stop();
 
-                    console.log(Formatter.header(`🐙 GITHUB — ${user.login}`));
-                    console.log(
-                        Formatter.list([
-                            { key: "Name", value: user.name || "N/A" },
-                            { key: "Bio", value: user.bio || "N/A" },
-                            { key: "Location", value: user.location || "N/A" },
-                            { key: "Company", value: user.company || "N/A" },
-                            { key: "Blog", value: user.blog || "N/A" },
-                            { key: "Repos", value: String(user.public_repos) },
-                            { key: "Followers", value: String(user.followers) },
-                            { key: "Following", value: String(user.following) },
-                            { key: "Profile", value: user.html_url },
-                            {
-                                key: "Joined",
-                                value: new Date(user.created_at).toLocaleDateString(),
-                            },
-                        ])
-                    );
-                    console.log(Formatter.divider());
-                } catch (err: any) {
-                    console.log(Formatter.error(err.message));
+                    console.log(Formatter.header(`🐙 GITHUB — ${data.login}`));
+                    console.log(Formatter.keyVal([
+                        { k: "Name", v: data.name || "N/A" },
+                        { k: "Bio", v: data.bio || "N/A" },
+                        { k: "Location", v: data.location || "N/A" },
+                        { k: "Company", v: data.company || "N/A" },
+                        { k: "Blog", v: data.blog || "N/A" },
+                        { k: "Repos", v: String(data.public_repos) },
+                        { k: "Followers", v: String(data.followers) },
+                        { k: "Following", v: String(data.following) },
+                        { k: "Profile", v: data.html_url },
+                        { k: "Joined", v: new Date(data.created_at).toLocaleDateString() },
+                    ]));
+                    console.log(Formatter.line());
+                } catch (e: any) {
+                    console.log(Formatter.err(e.message));
                 }
             });
     }

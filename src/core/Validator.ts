@@ -1,49 +1,32 @@
+// helper class for checking user inputs before doing stuff
 export class Validator {
-    static isNonEmpty(value: string, fieldName: string = "Input"): string {
-        const trimmed = value.trim();
-        if (trimmed.length === 0) {
-            throw new Error(`${fieldName} cannot be empty.`);
-        }
+
+    static notEmpty(val: string, label = "Input"): string {
+        let trimmed = val.trim();
+        if (!trimmed) throw new Error(`${label} can't be empty`);
         return trimmed;
     }
 
-    static isPositiveNumber(value: string, fieldName: string = "Value"): number {
-        const num = Number(value);
-        if (isNaN(num) || num <= 0) {
-            throw new Error(`${fieldName} must be a positive number.`);
-        }
-        return num;
+    static positiveNum(val: string, label = "Value"): number {
+        let n = Number(val);
+        if (isNaN(n) || n <= 0) throw new Error(`${label} must be a positive number`);
+        return n;
     }
 
-    static isValidFilename(value: string): string {
-        const trimmed = value.trim();
-        if (trimmed.length === 0) {
-            throw new Error("Filename cannot be empty.");
-        }
-        const invalidChars = /[<>:"|?*]/;
-        if (invalidChars.test(trimmed)) {
-            throw new Error(`Filename contains invalid characters: ${trimmed}`);
-        }
-        return trimmed;
-    }
-
-    static isOneOf(value: string, options: string[], fieldName: string = "Value"): string {
-        const lower = value.toLowerCase();
-        if (!options.includes(lower)) {
-            throw new Error(
-                `${fieldName} must be one of: ${options.join(", ")}. Got: "${value}"`
-            );
+    static oneOf(val: string, allowed: string[], label = "Value"): string {
+        let lower = val.toLowerCase();
+        if (!allowed.includes(lower)) {
+            throw new Error(`${label} must be one of: ${allowed.join(", ")}`);
         }
         return lower;
     }
 
-    static isSafeMathExpression(expr: string): string {
-        const trimmed = expr.trim();
-        if (!/^[\d\s+\-*/().%^]+$/.test(trimmed)) {
-            throw new Error(
-                "Expression contains invalid characters. Only numbers and +, -, *, /, (, ), %, ^ are allowed."
-            );
+    // only allow digits, operators, spaces, parens in math expressions
+    static mathExpr(expr: string): string {
+        let s = expr.trim();
+        if (!/^[\d\s+\-*/().%^]+$/.test(s)) {
+            throw new Error("Only numbers and +, -, *, /, (, ), %, ^ are allowed");
         }
-        return trimmed;
+        return s;
     }
 }

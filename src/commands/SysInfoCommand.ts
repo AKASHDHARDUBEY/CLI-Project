@@ -1,58 +1,54 @@
-import { Command as CommanderCommand } from "commander";
+import { Command as Cmd } from "commander";
 import * as os from "os";
 import { Command } from "../core/Command";
 import { Formatter } from "../core/Formatter";
 
 export class SysInfoCommand extends Command {
     constructor() {
-        super("sysinfo", "Display detailed system information");
+        super("sysinfo", "Show your system info");
     }
 
-    private formatUptime(seconds: number): string {
-        const days = Math.floor(seconds / 86400);
-        const hours = Math.floor((seconds % 86400) / 3600);
-        const mins = Math.floor((seconds % 3600) / 60);
-        const parts: string[] = [];
-        if (days > 0) parts.push(`${days}d`);
-        if (hours > 0) parts.push(`${hours}h`);
-        parts.push(`${mins}m`);
+    private uptime(secs: number): string {
+        let d = Math.floor(secs / 86400);
+        let h = Math.floor((secs % 86400) / 3600);
+        let m = Math.floor((secs % 3600) / 60);
+        let parts: string[] = [];
+        if (d > 0) parts.push(d + "d");
+        if (h > 0) parts.push(h + "h");
+        parts.push(m + "m");
         return parts.join(" ");
     }
 
-    private formatBytes(bytes: number): string {
-        const gb = (bytes / 1073741824).toFixed(2);
-        return `${gb} GB`;
+    private toGB(bytes: number): string {
+        return (bytes / 1073741824).toFixed(2) + " GB";
     }
 
-    register(program: CommanderCommand): void {
+    register(program: Cmd) {
         program
             .command("sysinfo")
-            .description(this.description)
+            .description(this.desc)
             .action(() => {
-                const cpus = os.cpus();
-                const totalMem = os.totalmem();
-                const freeMem = os.freemem();
-                const usedMem = totalMem - freeMem;
-                const memPercent = ((usedMem / totalMem) * 100).toFixed(1);
+                let cpus = os.cpus();
+                let total = os.totalmem();
+                let free = os.freemem();
+                let used = total - free;
 
-                console.log(Formatter.header("💻 SYSTEM INFORMATION"));
-                console.log(
-                    Formatter.list([
-                        { key: "OS", value: `${os.type()} ${os.release()}` },
-                        { key: "Platform", value: os.platform() },
-                        { key: "Architecture", value: os.arch() },
-                        { key: "Hostname", value: os.hostname() },
-                        { key: "CPU", value: cpus[0]?.model || "Unknown" },
-                        { key: "CPU Cores", value: String(cpus.length) },
-                        { key: "Total Memory", value: this.formatBytes(totalMem) },
-                        { key: "Used Memory", value: `${this.formatBytes(usedMem)} (${memPercent}%)` },
-                        { key: "Free Memory", value: this.formatBytes(freeMem) },
-                        { key: "Uptime", value: this.formatUptime(os.uptime()) },
-                        { key: "Home Dir", value: os.homedir() },
-                        { key: "Node Version", value: process.version },
-                    ])
-                );
-                console.log(Formatter.divider());
+                console.log(Formatter.header("💻 SYSTEM INFO"));
+                console.log(Formatter.keyVal([
+                    { k: "OS", v: `${os.type()} ${os.release()}` },
+                    { k: "Platform", v: os.platform() },
+                    { k: "Arch", v: os.arch() },
+                    { k: "Hostname", v: os.hostname() },
+                    { k: "CPU", v: cpus[0]?.model || "Unknown" },
+                    { k: "Cores", v: String(cpus.length) },
+                    { k: "Total RAM", v: this.toGB(total) },
+                    { k: "Used RAM", v: `${this.toGB(used)} (${((used / total) * 100).toFixed(1)}%)` },
+                    { k: "Free RAM", v: this.toGB(free) },
+                    { k: "Uptime", v: this.uptime(os.uptime()) },
+                    { k: "Home", v: os.homedir() },
+                    { k: "Node", v: process.version },
+                ]));
+                console.log(Formatter.line());
             });
     }
 }

@@ -1,49 +1,38 @@
-import { Command as CommanderCommand } from "commander";
+import { Command as Cmd } from "commander";
 import { Command } from "../core/Command";
 import { Formatter } from "../core/Formatter";
 import { Validator } from "../core/Validator";
 
 export class GreetCommand extends Command {
     constructor() {
-        super("greet", "Greet someone with a personalized, time-aware message");
+        super("greet", "Say hello to someone based on time of day");
     }
 
-    register(program: CommanderCommand): void {
+    register(program: Cmd) {
         program
             .command("greet <name>")
-            .description(this.description)
-            .option("-s, --shout", "Shout the greeting in uppercase")
-            .action((name: string, options: { shout?: boolean }) => {
+            .description(this.desc)
+            .option("-s, --shout", "SHOUT the greeting")
+            .action((name: string, opts: any) => {
                 try {
-                    const validName = Validator.isNonEmpty(name, "Name");
-                    const hour = new Date().getHours();
+                    let who = Validator.notEmpty(name, "Name");
+                    let hour = new Date().getHours();
 
-                    let greeting: string;
-                    let emoji: string;
-                    if (hour < 12) {
-                        greeting = "Good morning";
-                        emoji = "🌅";
-                    } else if (hour < 17) {
-                        greeting = "Good afternoon";
-                        emoji = "☀️";
-                    } else if (hour < 21) {
-                        greeting = "Good evening";
-                        emoji = "🌆";
-                    } else {
-                        greeting = "Good night";
-                        emoji = "🌙";
-                    }
+                    // figure out what time of day it is
+                    let greeting = "Hello";
+                    let emoji = "👋";
+                    if (hour < 12) { greeting = "Good morning"; emoji = "🌅"; }
+                    else if (hour < 17) { greeting = "Good afternoon"; emoji = "☀️"; }
+                    else if (hour < 21) { greeting = "Good evening"; emoji = "🌆"; }
+                    else { greeting = "Good night"; emoji = "🌙"; }
 
-                    let message = `${emoji} ${greeting}, ${validName}! Welcome to DevTool CLI.`;
-
-                    if (options.shout) {
-                        message = message.toUpperCase();
-                    }
+                    let msg = `${emoji} ${greeting}, ${who}! Welcome to DevTool CLI.`;
+                    if (opts.shout) msg = msg.toUpperCase();
 
                     console.log(Formatter.banner("GREETING"));
-                    console.log(Formatter.success(message));
-                } catch (err: any) {
-                    console.log(Formatter.error(err.message));
+                    console.log(Formatter.ok(msg));
+                } catch (e: any) {
+                    console.log(Formatter.err(e.message));
                 }
             });
     }

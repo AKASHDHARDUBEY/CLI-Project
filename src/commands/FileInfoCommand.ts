@@ -1,4 +1,4 @@
-import { Command as CommanderCommand } from "commander";
+import { Command as Cmd } from "commander";
 import * as fs from "fs";
 import * as path from "path";
 import { Command } from "../core/Command";
@@ -7,58 +7,54 @@ import { Validator } from "../core/Validator";
 
 export class FileInfoCommand extends Command {
     constructor() {
-        super("fileinfo", "Display detailed information about a file");
+        super("fileinfo", "Show details about a file");
     }
 
-    private formatBytes(bytes: number): string {
+    // turn bytes into something readable like "2.5 MB"
+    private readable(bytes: number): string {
         if (bytes === 0) return "0 Bytes";
-        const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
-        const i = Math.floor(Math.log(bytes) / Math.log(1024));
-        return parseFloat((bytes / Math.pow(1024, i)).toFixed(2)) + " " + sizes[i];
+        let units = ["Bytes", "KB", "MB", "GB"];
+        let i = Math.floor(Math.log(bytes) / Math.log(1024));
+        return (bytes / Math.pow(1024, i)).toFixed(2) + " " + units[i];
     }
 
-    private getPermissions(mode: number): string {
-        const perms = ["---", "--x", "-w-", "-wx", "r--", "r-x", "rw-", "rwx"];
-        const owner = perms[(mode >> 6) & 7];
-        const group = perms[(mode >> 3) & 7];
-        const others = perms[mode & 7];
-        return `${owner} ${group} ${others}`;
+    // turn file mode bits into rwx format
+    private perms(mode: number): string {
+        let p = ["---", "--x", "-w-", "-wx", "r--", "r-x", "rw-", "rwx"];
+        return `${p[(mode >> 6) & 7]} ${p[(mode >> 3) & 7]} ${p[mode & 7]}`;
     }
 
-    register(program: CommanderCommand): void {
+    register(program: Cmd) {
         program
             .command("fileinfo <filepath>")
-            .description(this.description)
+            .description(this.desc)
             .action((filepath: string) => {
                 try {
-                    Validator.isNonEmpty(filepath, "File path");
-                    const resolvedPath = path.resolve(filepath);
+                    Validator.notEmpty(filepath, "File path");
+                    let full = path.resolve(filepath);
 
-                    if (!fs.existsSync(resolvedPath)) {
-                        console.log(Formatter.error(`File not found: ${resolvedPath}`));
+                    if (!fs.existsSync(full)) {
+                        console.log(Formatter.err(`File not found: ${full}`));
                         return;
                     }
 
-                    const stats = fs.statSync(resolvedPath);
-                    const ext = path.extname(resolvedPath) || "none";
+                    let s = fs.statSync(full);
 
-                    console.log(Formatter.header("📄 FILE INFORMATION"));
-                    console.log(
-                        Formatter.list([
-                            { key: "Name", value: path.basename(resolvedPath) },
-                            { key: "Path", value: resolvedPath },
-                            { key: "Extension", value: ext },
-                            { key: "Size", value: this.formatBytes(stats.size) },
-                            { key: "Type", value: stats.isDirectory() ? "Directory" : "File" },
-                            { key: "Permissions", value: this.getPermissions(stats.mode) },
-                            { key: "Created", value: stats.birthtime.toLocaleString() },
-                            { key: "Modified", value: stats.mtime.toLocaleString() },
-                            { key: "Accessed", value: stats.atime.toLocaleString() },
-                        ])
-                    );
-                    console.log(Formatter.divider());
-                } catch (err: any) {
-                    console.log(Formatter.error(err.message));
+                    console.log(Formatter.header("📄 FILE INFO"));
+                    console.log(Formatter.keyVal([
+                        { k: "Name", v: path.basename(full) },
+                        { k: "Path", v: full },
+                        { k: "Extension", v: path.extname(full) || "none" },
+                        { k: "Size", v: this.readable(s.size) },
+                        { k: "Type", v: s.isDirectory() ? "Directory" : "File" },
+                        { k: "Permissions", v: this.perms(s.mode) },
+                        { k: "Created", v: s.birthtime.toLocaleString() },
+                        { k: "Modified", v: s.mtime.toLocaleString() },
+                        { k: "Accessed", v: s.atime.toLocaleString() },
+                    ]));
+                    console.log(Formatter.line());
+                } catch (e: any) {
+                    console.log(Formatter.err(e.message));
                 }
             });
     }

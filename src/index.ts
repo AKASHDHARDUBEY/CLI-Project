@@ -14,9 +14,10 @@ import { CountdownCommand } from "./commands/CountdownCommand";
 import { SysInfoCommand } from "./commands/SysInfoCommand";
 import { Base64Command } from "./commands/Base64Command";
 
-const app = new CLIApp();
+// create the app and register all our commands
+let app = new CLIApp();
 
-app.registerAll([
+app.addAll([
     new GreetCommand(),
     new FileInfoCommand(),
     new WeatherCommand(),

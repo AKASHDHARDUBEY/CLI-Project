@@ -1,54 +1,55 @@
 import chalk from "chalk";
 
+// handles all the pretty printing stuff — colors, headers, etc
 export class Formatter {
-    static success(message: string): string {
-        return chalk.green.bold("✔ ") + chalk.green(message);
+
+    static ok(msg: string) {
+        return chalk.green.bold("✔ ") + chalk.green(msg);
     }
 
-    static error(message: string): string {
-        return chalk.red.bold("✖ ") + chalk.red(message);
+    static err(msg: string) {
+        return chalk.red.bold("✖ ") + chalk.red(msg);
     }
 
-    static info(message: string): string {
-        return chalk.cyan.bold("ℹ ") + chalk.cyan(message);
+    static info(msg: string) {
+        return chalk.cyan.bold("ℹ ") + chalk.cyan(msg);
     }
 
-    static warning(message: string): string {
-        return chalk.yellow.bold("⚠ ") + chalk.yellow(message);
+    static warn(msg: string) {
+        return chalk.yellow.bold("⚠ ") + chalk.yellow(msg);
     }
 
-    static highlight(message: string): string {
-        return chalk.magenta.bold(message);
+    static bold(msg: string) {
+        return chalk.magenta.bold(msg);
     }
 
-    static label(key: string, value: string): string {
-        return chalk.gray(key + ": ") + chalk.white.bold(value);
-    }
-
-    static header(title: string): string {
-        const line = chalk.gray("─".repeat(40));
+    // prints a nice header with lines above and below
+    static header(title: string) {
+        let line = chalk.gray("─".repeat(40));
         return `\n${line}\n  ${chalk.bold.cyan(title)}\n${line}`;
     }
 
-    static divider(): string {
+    static line() {
         return chalk.gray("─".repeat(40));
     }
 
-    static list(items: { key: string; value: string }[]): string {
-        const maxKeyLen = Math.max(...items.map((i) => i.key.length));
+    // prints a list of key-value pairs nicely aligned
+    static keyVal(items: { k: string; v: string }[]) {
+        let maxLen = Math.max(...items.map((i) => i.k.length));
         return items
             .map(
                 (item) =>
                     chalk.gray("  │ ") +
-                    chalk.white(item.key.padEnd(maxKeyLen)) +
+                    chalk.white(item.k.padEnd(maxLen)) +
                     chalk.gray(" : ") +
-                    chalk.bold.white(item.value)
+                    chalk.bold.white(item.v)
             )
             .join("\n");
     }
 
-    static banner(text: string): string {
-        const border = chalk.cyan("═".repeat(text.length + 4));
+    // a boxed banner thing
+    static banner(text: string) {
+        let border = chalk.cyan("═".repeat(text.length + 4));
         return `${border}\n${chalk.cyan("║")} ${chalk.bold.white(text)} ${chalk.cyan("║")}\n${border}`;
     }
 }

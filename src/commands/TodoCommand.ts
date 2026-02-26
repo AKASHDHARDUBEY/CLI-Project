@@ -1,4 +1,4 @@
-import { Command as CommanderCommand } from "commander";
+import { Command as Cmd } from "commander";
 import * as fs from "fs";
 import * as path from "path";
 import { Command } from "../core/Command";
@@ -6,129 +6,107 @@ import { Formatter } from "../core/Formatter";
 import { Validator } from "../core/Validator";
 import chalk from "chalk";
 
-interface TodoItem {
+// what a single todo looks like in our json file
+interface Todo {
     id: number;
     text: string;
     done: boolean;
-    createdAt: string;
+    created: string;
 }
 
 export class TodoCommand extends Command {
-    private todoFile: string;
+    private file: string;
 
     constructor() {
-        super("todo", "Manage your personal todo list (add, list, done, remove)");
-        this.todoFile = path.join(
-            process.env.HOME || process.env.USERPROFILE || ".",
-            ".devtool-todos.json"
-        );
+        super("todo", "Manage your todo list (add, list, done, remove)");
+        // store todos in home directory so they persist
+        let home = process.env.HOME || process.env.USERPROFILE || ".";
+        this.file = path.join(home, ".devtool-todos.json");
     }
 
-    private loadTodos(): TodoItem[] {
-        if (!fs.existsSync(this.todoFile)) return [];
-        const raw = fs.readFileSync(this.todoFile, "utf-8");
-        return JSON.parse(raw);
+    private load(): Todo[] {
+        if (!fs.existsSync(this.file)) return [];
+        return JSON.parse(fs.readFileSync(this.file, "utf-8"));
     }
 
-    private saveTodos(todos: TodoItem[]): void {
-        fs.writeFileSync(this.todoFile, JSON.stringify(todos, null, 2), "utf-8");
+    private save(todos: Todo[]) {
+        fs.writeFileSync(this.file, JSON.stringify(todos, null, 2));
     }
 
-    register(program: CommanderCommand): void {
-        const cmd = program
-            .command("todo")
-            .description(this.description);
+    register(program: Cmd) {
+        let cmd = program.command("todo").description(this.desc);
 
-        cmd
-            .command("add <task>")
-            .description("Add a new todo item")
+        // add a new todo
+        cmd.command("add <task>")
+            .description("add a new todo")
             .action((task: string) => {
                 try {
-                    const validTask = Validator.isNonEmpty(task, "Todo task");
-                    const todos = this.loadTodos();
-                    const newId = todos.length > 0 ? Math.max(...todos.map((t) => t.id)) + 1 : 1;
-                    const newTodo: TodoItem = {
-                        id: newId,
-                        text: validTask,
-                        done: false,
-                        createdAt: new Date().toISOString(),
-                    };
-                    todos.push(newTodo);
-                    this.saveTodos(todos);
-                    console.log(Formatter.success(`Added todo #${newId}: "${validTask}"`));
-                } catch (err: any) {
-                    console.log(Formatter.error(err.message));
+                    let text = Validator.notEmpty(task, "Task");
+                    let todos = this.load();
+                    let id = todos.length > 0 ? Math.max(...todos.map(t => t.id)) + 1 : 1;
+                    todos.push({ id, text, done: false, created: new Date().toISOString() });
+                    this.save(todos);
+                    console.log(Formatter.ok(`Added todo #${id}: "${text}"`));
+                } catch (e: any) {
+                    console.log(Formatter.err(e.message));
                 }
             });
 
-        cmd
-            .command("list")
-            .description("List all todo items")
-            .option("-a, --all", "Show completed items too")
-            .action((options: { all?: boolean }) => {
-                const todos = this.loadTodos();
+        // list all todos
+        cmd.command("list")
+            .description("show all todos")
+            .option("-a, --all", "include completed ones too")
+            .action((opts: any) => {
+                let todos = this.load();
                 if (todos.length === 0) {
-                    console.log(Formatter.info("No todos yet! Use 'devtool todo add <task>' to create one."));
+                    console.log(Formatter.info("No todos yet! Use 'devtool todo add <task>' to start."));
                     return;
                 }
 
-                const filtered = options.all ? todos : todos.filter((t) => !t.done);
+                let show = opts.all ? todos : todos.filter(t => !t.done);
                 console.log(Formatter.header("📋 TODO LIST"));
-                for (const todo of filtered) {
-                    const status = todo.done
-                        ? chalk.green.bold("✔")
-                        : chalk.yellow.bold("○");
-                    const text = todo.done
-                        ? chalk.strikethrough.gray(todo.text)
-                        : chalk.white(todo.text);
-                    const id = chalk.gray(`#${todo.id}`);
-                    console.log(`  ${status} ${id} ${text}`);
+                for (let t of show) {
+                    let icon = t.done ? chalk.green.bold("✔") : chalk.yellow.bold("○");
+                    let txt = t.done ? chalk.strikethrough.gray(t.text) : chalk.white(t.text);
+                    console.log(`  ${icon} ${chalk.gray("#" + t.id)} ${txt}`);
                 }
-                console.log(Formatter.divider());
-                console.log(
-                    Formatter.info(
-                        `${todos.filter((t) => !t.done).length} pending, ${todos.filter((t) => t.done).length} done`
-                    )
-                );
+                console.log(Formatter.line());
+                let pending = todos.filter(t => !t.done).length;
+                let completed = todos.filter(t => t.done).length;
+                console.log(Formatter.info(`${pending} pending, ${completed} done`));
             });
 
-        cmd
-            .command("done <id>")
-            .description("Mark a todo as completed")
+        // mark a todo as done
+        cmd.command("done <id>")
+            .description("mark a todo as finished")
             .action((id: string) => {
                 try {
-                    const numId = Validator.isPositiveNumber(id, "Todo ID");
-                    const todos = this.loadTodos();
-                    const todo = todos.find((t) => t.id === numId);
-                    if (!todo) {
-                        console.log(Formatter.error(`Todo #${numId} not found.`));
-                        return;
-                    }
+                    let numId = Validator.positiveNum(id, "Todo ID");
+                    let todos = this.load();
+                    let todo = todos.find(t => t.id === numId);
+                    if (!todo) { console.log(Formatter.err(`Todo #${numId} not found`)); return; }
                     todo.done = true;
-                    this.saveTodos(todos);
-                    console.log(Formatter.success(`Completed todo #${numId}: "${todo.text}"`));
-                } catch (err: any) {
-                    console.log(Formatter.error(err.message));
+                    this.save(todos);
+                    console.log(Formatter.ok(`Done! #${numId}: "${todo.text}"`));
+                } catch (e: any) {
+                    console.log(Formatter.err(e.message));
                 }
             });
 
-        cmd
-            .command("remove <id>")
-            .description("Remove a todo item")
+        // remove a todo entirely
+        cmd.command("remove <id>")
+            .description("delete a todo")
             .action((id: string) => {
                 try {
-                    const numId = Validator.isPositiveNumber(id, "Todo ID");
-                    const todos = this.loadTodos();
-                    const idx = todos.findIndex((t) => t.id === numId);
-                    if (idx === -1) {
-                        console.log(Formatter.error(`Todo #${numId} not found.`));
-                        return;
-                    }
-                    const removed = todos.splice(idx, 1)[0];
-                    this.saveTodos(todos);
-                    console.log(Formatter.success(`Removed todo #${numId}: "${removed.text}"`));
-                } catch (err: any) {
-                    console.log(Formatter.error(err.message));
+                    let numId = Validator.positiveNum(id, "Todo ID");
+                    let todos = this.load();
+                    let idx = todos.findIndex(t => t.id === numId);
+                    if (idx === -1) { console.log(Formatter.err(`Todo #${numId} not found`)); return; }
+                    let removed = todos.splice(idx, 1)[0];
+                    this.save(todos);
+                    console.log(Formatter.ok(`Removed #${numId}: "${removed.text}"`));
+                } catch (e: any) {
+                    console.log(Formatter.err(e.message));
                 }
             });
     }
